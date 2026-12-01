@@ -7,7 +7,7 @@
 
 # --- Build the mod. The GTNH buildscript needs JDK 25 to run Gradle. ---
 # Layer caching skips this unless something under mod/ changed.
-FROM eclipse-temurin:25-jdk@sha256:2d5d5e9b533342a565907c84f47a2ec298c40cde7b13a3ca85d4950fa456a641 AS mod
+FROM eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3 AS mod
 WORKDIR /mod
 COPY mod/ ./
 RUN ./gradlew --no-daemon build \
