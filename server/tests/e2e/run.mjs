@@ -1886,6 +1886,14 @@ async function main() {
     await waitFor('both on', `$$('#craftRequestModal [data-option][aria-pressed="true"]').length === 2
       && $('#craftRequestModal .craft-options-note').textContent.startsWith('Starts even if ingredients are missing')
       && $('#craftRequestModal .craft-options-note').textContent.includes('Plans much faster')`);
+    // Enter on an option presses it, rather than sending the request.
+    for (const on of ['false', 'true']) {
+      await evaluate(`${option('ignore_missing')}.focus(), true`);
+      const ev = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', ...ev, text: '\r' });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...ev });
+      await waitFor('Enter toggles the option', `visible($('#craftRequestModal')) && ${option('ignore_missing')}.ariaPressed === '${on}'`);
+    }
     await click(`$('#craftRequestSubmitBtn')`);
     await waitFor('craft dialog closed', `!visible($('#craftRequestModal'))`);
   });

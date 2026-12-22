@@ -294,6 +294,7 @@ def craft_request_result(req_id):
             req["user_id"], cpu_name, req.get("label"), req.get("icon"), req["created_at"],
             request_id=req_id if payload.get("watching") is True else None,
             auto=auto,
+            ignore_missing=req.get("ignore_missing") is True,
         )
 
     return jsonify({"ok": True})

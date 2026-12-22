@@ -452,6 +452,8 @@ export function setupCraftDialogActions() {
       // Only the craft-request modal - cancelConfirm's primary action
       // is destructive, so Enter shouldn't accidentally trigger it,
       // and itemHistory has no single "submit" action to speak of.
+      // On a button (an option, Cancel) or a fold, Enter presses that.
+      if (e.target.closest('button, summary')) return;
       if (document.getElementById('craftRequestModal').style.display !== 'none') {
         e.preventDefault();
         submitCraftRequest();

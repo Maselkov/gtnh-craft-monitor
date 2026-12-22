@@ -589,6 +589,31 @@ test("a second kit waits for no slot: it fails while the only one is in use", fu
   t.eq(#me.statuses, 1)
 end)
 
+test("a kit job that runs for days keeps its slot, on a CPU that can't say what it's making", function()
+  local late = false
+  local first = kit_request(26)
+  local second = kit_request(27, GLASS)
+  local env, me, iface = kit_setup({ ["GET /api/craft/requests/pending"] = function()
+    local req = first or (late and second)
+    first = nil
+    if late then second = nil end
+    return { requests = req and { req } or {} }
+  end }, { kit = { duration = 10 * 24 * 3600 } })
+  -- No Crafting Monitor: the CPU's job can't be told from its output.
+  for _, cpu in ipairs(me.cpus) do cpu.monitor = false end
+  env:start_service("craft_monitor")
+  env:run({ seconds = 10 })
+  t.eq(results_for(env, 26)[1].status, "accepted")
+  local inputs = iface.patterns[2].inputs
+  env.now = env.now + 25 * 3600
+  env:run({ seconds = 10 })
+  late = true
+  env:run({ seconds = 10 })
+  t.eq(results_for(env, 27), { {
+    status = "failed", reason = "every kit slot is in use by another kit - try again when one finishes" } })
+  t.eq(iface.patterns[2].inputs, inputs)
+end)
+
 test("a slot whose kit is still crafting isn't rewritten after a restart", function()
   local env, me, iface = kit_setup({ ["GET /api/craft/requests/pending"] = queue({ kit_request(25) }) },
     { fresh = false })

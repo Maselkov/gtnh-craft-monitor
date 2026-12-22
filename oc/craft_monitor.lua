@@ -954,11 +954,23 @@ local function request_outcome(status)
   return nil
 end
 
--- Lets go of slots whose request failed or whose job ended.
+-- Whether a CraftingStatus says its job is still running: neither call
+-- failed, and neither says it ended.
+local function request_running(status)
+  local okC, cancelled = pcall(status.isCanceled)
+  local okD, done = pcall(status.isDone)
+  return okC and okD and cancelled == false and done == false
+end
+
+-- Lets go of slots whose request failed or whose job ended. A job known
+-- to be running keeps its slot however long it takes (one ignoring
+-- missing ingredients can wait for days): rewriting its pattern would
+-- leave it waiting forever. The cap is for one that can't say.
 local function release_kit_holds(now)
   for key, hold in pairs(kitHolds) do
     if hold.done or (hold.status and request_outcome(hold.status))
-        or now - hold.since > OUTCOME_MAX_WATCH_SECONDS then
+        or (now - hold.since > OUTCOME_MAX_WATCH_SECONDS
+          and not (hold.status and request_running(hold.status))) then
       kitHolds[key] = nil
     end
   end

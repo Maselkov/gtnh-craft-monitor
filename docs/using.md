@@ -1034,7 +1034,9 @@ default) in between.
 
 A target holds off while a craft for it is already under way: its own request
 waiting on the game, a CPU busy making the item, or a job that finished making
-it during the scan. It only starts a craft while more than
+it during the scan. A job started with **Ignore missing** stops counting once
+nothing in it has moved for `CRAFT_STALL_SECONDS` (10 minutes by default),
+since it may wait for its ingredients for days. A target only starts a craft while more than
 `AUTOCRAFT_KEEP_IDLE_CPUS` crafting CPUs are idle, so some stay free for
 requests made by hand. When CPUs are short, the emptiest items go first. If a
 craft fails (usually missing ingredients), the target waits

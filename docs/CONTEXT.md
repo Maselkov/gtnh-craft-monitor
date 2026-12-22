@@ -1060,6 +1060,12 @@ word. Some choices:
 - The items such a job starts without are added to the CPU's `waitingFor`
   (`CraftingCPUCluster.submitJob`), so `activeItems()` lists them like
   outputs being made, and nothing OC returns tells the two apart.
+- Such a job can wait for days, which two things allow for. A keep-in-stock
+  target doesn't count it as making its item once nothing in it has moved
+  for `CRAFT_STALL_SECONDS` (`tracking.waiting_cpus()`; the flag is kept
+  with the tracked job, so a server restart forgets it). And a kit slot is
+  held for as long as the job's CraftingStatus says it's running, not just
+  for `OUTCOME_MAX_WATCH_SECONDS`.
 - `python dev.py --old-oc` plays a game without them.
 
 **A batch is a kit pattern with any items in it.** Nothing in the kit
