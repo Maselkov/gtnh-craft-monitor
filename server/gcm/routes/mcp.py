@@ -5,7 +5,7 @@ is gcm/mcp/protocol.py; this is the HTTP around it."""
 
 from flask import Blueprint, g, jsonify, request
 
-from gcm import auth, oauth, store
+from gcm import auth, oauth, security, store
 from gcm.mcp import instructions, protocol
 
 
@@ -17,7 +17,7 @@ def _origin_allowed():
     # another site can't make its visitor's browser call /mcp. MCP
     # clients run server-side or natively and send no Origin.
     origin = request.headers.get("Origin")
-    return origin is None or origin == request.host_url.rstrip("/")
+    return origin is None or security.is_own_origin(origin)
 
 
 @bp.route("/mcp", methods=["POST"])

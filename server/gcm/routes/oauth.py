@@ -10,7 +10,7 @@ from urllib.parse import urlencode, urlsplit
 
 from flask import Blueprint, jsonify, make_response, redirect, request
 
-from gcm import auth, config, oauth, store
+from gcm import auth, config, oauth, security, store
 
 
 bp = Blueprint("oauth", __name__)
@@ -254,7 +254,7 @@ def _from_this_site():
     this, another site could post a sign-in with its own token and sign
     the visitor in as someone else."""
     origin = request.headers.get("Origin")
-    if origin is not None and origin != request.host_url.rstrip("/"):
+    if origin is not None and not security.is_own_origin(origin):
         return False
     return request.headers.get("Sec-Fetch-Site") in (None, "same-origin", "none")
 

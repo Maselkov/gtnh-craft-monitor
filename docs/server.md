@@ -87,14 +87,14 @@ The ones you're most likely to set:
 | Variable | Default | Description |
 |---|---|---|
 | `API_KEY` | generated | Shared secret for the in-game scripts, 32+ characters. Unset, one is generated into `DATA_DIR/api_key` on first start. |
-| `PUBLIC_URL` | empty | The page's address from outside, e.g. `https://gtnh.example.com`, for the Connect a computer command, and icons and links in webhook posts. |
+| `PUBLIC_URL` | empty | The page's address from outside, e.g. `https://gtnh.example.com`, starting with `https://` or `http://`. Used for the Connect a computer command, signing in from AI assistants, link previews, and icons and links in webhook posts; requests from pages at this address are accepted as the site's own. |
 | `GTNH_VERSION` | empty | Game data version to install at startup; see [Game data](#game-data). |
 | `GTNH_TEXTURES` | empty | Icon textures for `GTNH_VERSION`: `default` or `faithful32`. Empty keeps what was picked on the page. |
 | `WEBHOOK_URLS` | empty | Comma-separated webhook URLs for notifications; see [Webhooks](using.md#webhooks). Set, they replace the ones set on the page. |
 | `WEBHOOK_EVENTS` | `crafts,autocraft` | Which events go to them: `crafts`, `autocraft`, `stock`. Without `WEBHOOK_URLS`, only the page's default. |
 | `WEBHOOK_HOSTS` | empty | Comma-separated hostnames webhooks set on the page may post to, e.g. `discord.com`; exact names, no subdomains. Empty: any. For a server whose admins you don't run yourself. |
 | `SESSION_COOKIE_SECURE` | `1` (`0` in Compose) | Mark the session cookie HTTPS-only. |
-| `TRUSTED_PROXIES` | empty | Comma-separated IPs/CIDRs allowed to send `X-Forwarded-*` headers. |
+| `TRUSTED_PROXIES` | empty | Comma-separated IPs/CIDRs allowed to send `X-Forwarded-*` headers; see [Exposing it beyond your LAN](#exposing-it-beyond-your-lan). |
 | `PORT` | `8420` | Listening port. |
 | `DATA_DIR` | `server/data` | Where the databases and game data are kept. |
 
@@ -134,18 +134,37 @@ which is only appropriate on a trusted LAN. To expose it to the internet:
 2. Stop publishing port 8420 publicly, or firewall it so only the proxy can
    reach it.
 3. Set `SESSION_COOKIE_SECURE=1`.
-4. Set `TRUSTED_PROXIES` to the proxy's address (e.g.
+4. Set `PUBLIC_URL` to the address people open, e.g.
+   `https://monitor.example.com`.
+5. Set `TRUSTED_PROXIES` to the address the server sees the proxy at (e.g.
    `TRUSTED_PROXIES=10.0.1.20/32`) so the client IP, host, and HTTPS headers
    it forwards are honored. Forwarded headers from any other source are
-   ignored.
-5. Use an `https://` `SERVER_URL` in `/home/config.lua` so the API key isn't sent
+   ignored. With Docker, see below.
+6. Use an `https://` `SERVER_URL` in `/home/config.lua` so the API key isn't sent
    in cleartext.
+
+If the proxy isn't in `TRUSTED_PROXIES`, the server log says `ignoring
+X-Forwarded-* headers from <address>`: that's the address to add. When the
+proxy runs in Docker too, it depends on how it reaches the server:
+
+- By container name, on a network both containers are in: the proxy's address
+  there. It can change when the container is recreated, so use the network's
+  subnet (`docker network inspect <network>` shows it).
+- Through the published port (the host's IP and 8420): usually the gateway of
+  the *server's* network, not the proxy's address. Other clients of that port
+  can show up as the gateway too, and would be trusted with it, so make sure
+  only the proxy can reach the port (step 2).
+
+If saving anything fails with `cross-origin request rejected`, the server
+doesn't recognize the address in the browser as its own: check that
+`PUBLIC_URL` is that address, port included, and that the log doesn't have the
+line above. Recreate the container after changing `.env`
+(`docker compose up -d`).
 
 Proxy the whole site, not just the page: AI assistants use `/mcp`,
 `/oauth/...` and `/.well-known/...` (see
-[AI assistants](using.md#ai-assistants)). Set `PUBLIC_URL` to the address
-people use, e.g. `https://monitor.example.com`: an assistant app is told to
-sign in there, and claude.ai only accepts an `https://` one.
+[AI assistants](using.md#ai-assistants)). An assistant app is told to sign in
+at `PUBLIC_URL`, and claude.ai only accepts an `https://` one.
 
 The server accepts up to 500 open connections. A proxy keeps idle
 connections to it open for reuse, and opening a page full of icons can make

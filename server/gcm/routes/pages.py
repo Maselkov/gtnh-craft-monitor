@@ -196,7 +196,7 @@ def _recipe_preview(args, icon_url, base, page_url):
 
 
 def _build_og_tags(path, args):
-    base = request.url_root.rstrip("/")
+    base = job_links.absolute("")
     # request.full_path always appends a trailing "?" even with no query
     # string at all (a known Flask quirk) - only include it when there's
     # an actual query to preserve, or a plain /crafts link would render

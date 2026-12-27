@@ -91,5 +91,6 @@ def reset_runtime_state():
     bottlenecks.reset()
     inventory.reset()
     backup.reset()
+    security.reset()
     retention.last_run = None
     webhooks.last_delivery = None

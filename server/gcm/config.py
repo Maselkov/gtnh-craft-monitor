@@ -87,7 +87,8 @@ VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "").strip()
 # page to these hostnames (comma-separated, exact; empty: any), for a
 # server whose admins shouldn't make it post just anywhere.
 # PUBLIC_URL is the page's address as seen from outside, for icon and
-# item links in them; without it they're left out.
+# item links in them; without it they're left out. Requests from pages at
+# that address are also accepted as this site's own (gcm/security.py).
 WEBHOOK_URLS = [u.strip() for u in os.environ.get("WEBHOOK_URLS", "").split(",") if u.strip()]
 WEBHOOK_EVENTS = {e.strip() for e in os.environ.get("WEBHOOK_EVENTS", "crafts,autocraft").split(",") if e.strip()}
 WEBHOOK_HOSTS = {h.strip().lower() for h in os.environ.get("WEBHOOK_HOSTS", "").split(",") if h.strip()}

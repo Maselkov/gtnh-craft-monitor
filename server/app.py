@@ -40,7 +40,7 @@ import os
 import sys
 
 from gcm import (auth, backup, config, create_app, db, eta_report, gamedata_index, recipe_index, recipes, retention,
-                 store)
+                 security, store)
 
 
 def _cli_create_admin(display_name):
@@ -51,6 +51,12 @@ def _cli_create_admin(display_name):
 
 
 def _log_setup_status(log):
+    if config.PUBLIC_URL and not security.public_origin():
+        log.warning(
+            "PUBLIC_URL is %r, which isn't a web address. Set it to the one people open, "
+            "starting with https:// or http://, e.g. https://gtnh.example.com",
+            config.PUBLIC_URL,
+        )
     code = auth.setup_code()
     if code:
         base = config.PUBLIC_URL or f"http://<this-host>:{os.environ.get('PORT', '8420')}"

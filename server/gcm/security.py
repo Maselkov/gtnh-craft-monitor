@@ -6,8 +6,12 @@ lists of endpoint names. NO_STORE_ENDPOINTS is by name;
 tests/test_security_endpoints.py checks each one exists."""
 
 import base64
+import functools
 import hashlib
 import ipaddress
+import logging
+import threading
+from urllib.parse import urlsplit
 
 from flask import Blueprint, current_app, jsonify, request
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -15,7 +19,17 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from gcm import auth, config
 
 
+log = logging.getLogger(__name__)
+
 bp = Blueprint("security", __name__)
+
+# The headers ProxyFix reads for a trusted proxy (init_app()).
+_FORWARDED_HEADERS = ("HTTP_X_FORWARDED_FOR", "HTTP_X_FORWARDED_PROTO", "HTTP_X_FORWARDED_HOST")
+# Addresses warned about, at most this many: on a server open to the
+# internet anyone can send these headers.
+_MAX_WARNED_PEERS = 20
+_warned_peers = set()
+_warned_lock = threading.Lock()
 
 
 def init_app(app):
@@ -27,6 +41,8 @@ def init_app(app):
         if _is_trusted_proxy_address(environ.get("REMOTE_ADDR", "")):
             environ["gtnh.trusted_proxy"] = True
             return proxy_wsgi_app(environ, start_response)
+        if any(environ.get(header) for header in _FORWARDED_HEADERS):
+            _warn_untrusted_proxy(environ.get("REMOTE_ADDR", ""))
         return direct_wsgi_app(environ, start_response)
 
     app.wsgi_app = trusted_proxy_wsgi_app
@@ -39,6 +55,62 @@ def _is_trusted_proxy_address(address):
     except ValueError:
         return False
     return any(ip_address in network for network in config.TRUSTED_PROXY_NETWORKS)
+
+
+def reset():
+    with _warned_lock:
+        _warned_peers.clear()
+
+
+def _warn_untrusted_proxy(address):
+    """Says once per address that its X-Forwarded-* headers are ignored:
+    behind a proxy that isn't in TRUSTED_PROXIES the server takes itself
+    for plain HTTP. Only the socket's address is logged, never what the
+    headers say."""
+    with _warned_lock:
+        if address in _warned_peers or len(_warned_peers) >= _MAX_WARNED_PEERS:
+            return
+        _warned_peers.add(address)
+    log.warning(
+        "ignoring X-Forwarded-* headers from %s, which isn't in TRUSTED_PROXIES. "
+        "If that is your reverse proxy's address, add it there; if not, ignore this.",
+        address,
+    )
+
+
+@functools.lru_cache(maxsize=4)
+def _origin_of(url):
+    """A URL's origin the way browsers write it in an Origin header (lower
+    case, punycode, no default port), or None if it isn't an http(s) URL."""
+    try:
+        parts = urlsplit(url)
+        scheme, host, port = parts.scheme, parts.hostname, parts.port
+        if scheme not in ("http", "https") or not host:
+            return None
+        if ":" in host:
+            host = f"[{host}]"
+        elif not host.isascii():
+            host = host.encode("idna").decode("ascii")
+    except ValueError:  # UnicodeError too
+        return None
+    if port is None or port == {"http": 80, "https": 443}[scheme]:
+        return f"{scheme}://{host}"
+    return f"{scheme}://{host}:{port}"
+
+
+def public_origin():
+    """PUBLIC_URL's origin; None when it's unset or isn't an http(s) URL."""
+    return _origin_of(config.PUBLIC_URL)
+
+
+def is_own_origin(origin):
+    """Whether an Origin header names this server: the address the request
+    came in on, or PUBLIC_URL's, which still holds when a proxy doesn't
+    pass on the scheme, host or port the browser used."""
+    if not origin:
+        return False
+    # Not request.host_url: it decodes punycode, which Origin keeps.
+    return origin in (f"{request.scheme}://{request.host}".lower(), public_origin())
 
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -76,7 +148,7 @@ def reject_cross_origin_session_writes():
     if not auth.session_user():
         return None
     origin = request.headers.get("Origin")
-    if origin and origin != request.host_url.rstrip("/"):
+    if origin and not is_own_origin(origin):
         return jsonify({"error": "cross-origin request rejected"}), 403
     return None
 
