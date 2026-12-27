@@ -172,6 +172,13 @@ Four rules keep this layout honest:
   route is protected without being listed; `tests/test_security_endpoints.py`
   requests every registered route to prove it. Only `NO_STORE_ENDPOINTS`
   is still by name, and that test checks each name exists.
+- **An `Origin` is only compared by `security.is_own_origin()`** (session
+  writes, the OAuth consent form, `/mcp`): the request's own address or
+  `PUBLIC_URL`'s. The request's alone isn't enough: behind a proxy missing
+  from `TRUSTED_PROXIES`, or one that forwards `http` or drops the port, it
+  isn't what the browser used, and every write was refused (#263).
+  `PUBLIC_URL` doesn't replace `TRUSTED_PROXIES`: without it all visitors
+  share the proxy's IP, so they share the per-client rate limits.
 
 **Every route declares its auth policy with a decorator from
 `gcm/auth.py`** - `api_key_required` (the in-game scripts),

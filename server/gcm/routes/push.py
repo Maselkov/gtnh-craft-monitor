@@ -3,7 +3,7 @@ test post to the webhooks (gcm/webhooks.py)."""
 
 from flask import Blueprint, g, jsonify, request
 
-from gcm import auth, config, push, request_body, store, webhooks
+from gcm import auth, config, push, request_body, security, store, webhooks
 
 
 bp = Blueprint("push", __name__)
@@ -30,9 +30,12 @@ def push_subscribe():
         return jsonify({"error": "invalid subscription"}), 400
     if not push.endpoint_allowed(endpoint):
         return jsonify({"error": "unsupported push service"}), 400
-    store.push.save_subscription(
-        g.user["id"], endpoint, keys["p256dh"], keys["auth"], request.host_url.rstrip("/")
-    )
+    # The contact given to the push service (VAPID), which has to be https:.
+    # Behind a proxy that isn't trusted the request looks like plain HTTP.
+    origin = request.host_url.rstrip("/")
+    if not origin.startswith("https://"):
+        origin = security.public_origin() or origin
+    store.push.save_subscription(g.user["id"], endpoint, keys["p256dh"], keys["auth"], origin)
     return jsonify({"ok": True})
 
 
