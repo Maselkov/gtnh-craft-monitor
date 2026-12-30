@@ -6,7 +6,7 @@
 # on the build machine's own CPU. Byte-compiled .pyc files don't depend on
 # the CPU either, so an arm64 image never runs anything under emulation -
 # pip under QEMU took over two minutes.
-FROM --platform=$BUILDPLATFORM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS deps
+FROM --platform=$BUILDPLATFORM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS deps
 ARG TARGETARCH
 COPY requirements.txt .
 # http-ece only ships an sdist. It's pure Python, so a wheel built here
@@ -29,7 +29,7 @@ RUN set -eu; \
     rm -rf "/deps$site/bin" "/deps$site/share"; \
     python -m compileall -q "/deps$site"
 
-FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 # No RUN steps in this stage: they'd need emulation for arm64.
 COPY --from=deps /deps/ /
