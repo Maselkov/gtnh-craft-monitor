@@ -4,6 +4,8 @@ import { topDialog } from './dialogs.js';
 import { recipeItemKey } from './recipe-state.js';
 
 const bindings = [];
+// Where the mouse is over the page, or null once it has left.
+let cursor = null;
 
 export function bindItemRecipeTarget(container, selector, itemForCell) {
   bindings.push({ container, selector, itemForCell });
@@ -16,6 +18,13 @@ function visible(cell, scope) {
 function moreSpecific(found, cell, binding) {
   return !found || (found.cell !== cell && found.cell.contains(cell))
     || (found.cell === cell && found.binding.container.contains(binding.container));
+}
+
+// A redraw that replaces the cell under a still cursor leaves the new one
+// without :hover until the browser next updates it, so a key pressed right
+// after a refresh looks up what is under the cursor instead.
+function underCursor() {
+  return cursor && document.elementFromPoint(cursor.x, cursor.y);
 }
 
 function target(scope, focused = null) {
@@ -42,11 +51,16 @@ export function recipeShortcutDirection(event) {
 }
 
 export function setupItemRecipeShortcuts(openRecipes) {
+  window.addEventListener('mousemove', event => {
+    cursor = { x: event.clientX, y: event.clientY };
+  }, { capture: true, passive: true });
+  document.documentElement.addEventListener('mouseleave', () => { cursor = null; });
   window.addEventListener('keydown', event => {
     const direction = recipeShortcutDirection(event);
     if (!direction) return;
     const scope = topDialog() || document;
-    const item = target(scope) || target(scope, document.activeElement);
+    const item = target(scope) || target(scope, underCursor())
+      || target(scope, document.activeElement);
     const key = typeof item === 'string' ? item : recipeItemKey(item);
     if (!key) return; // Unknown identities and essentia have no recipe book.
     event.preventDefault();
