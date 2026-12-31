@@ -3707,6 +3707,19 @@ async function main() {
       await waitFor('network '+key, `visible($('#recipeViewerModal')) && $('.recipe-viewer-box').dataset.itemName === 'Iron Ingot' && $('.recipe-viewer-box').dataset.direction === '${dir === 'Making' ? 'making' : 'using'}'`);
       await close();
     }
+    // A refresh replaces the cells under a still cursor, and :hover only
+    // catches up some time later: a key pressed right then must still work.
+    await evaluate(`$('#tabBtnNetwork').focus(), true`);
+    await hover(iron);
+    assert(await evaluate(`(() => {
+      const list = $('#networkList'), old = ${iron};
+      list.innerHTML = list.innerHTML;
+      const now = ${iron}, stale = now !== old && !now.matches(':hover');
+      pressKey('u');
+      return stale;
+    })()`));
+    await waitFor('Uses right after a refresh', `visible($('#recipeViewerModal')) && $('.recipe-viewer-box').dataset.itemName === 'Iron Ingot' && $('.recipe-viewer-box').dataset.direction === 'using'`);
+    await close();
     await cdp.send('Input.dispatchMouseEvent', {type:'mouseMoved',x:5,y:5});
     await evaluate(`(${iron}).focus(), true`); await press('u');
     await waitFor('focused network Uses', `$('.recipe-viewer-box').dataset.itemName === 'Iron Ingot' && $('.recipe-viewer-box').dataset.direction === 'using'`);
