@@ -4,4 +4,4 @@ pywebpush==2.5.0
 waitress==3.0.2
 # From pywebpush. Pinned because the Dockerfile builds its wheel separately
 # (it only ships an sdist).
-http-ece==1.2.1
+http-ece==1.2.3
