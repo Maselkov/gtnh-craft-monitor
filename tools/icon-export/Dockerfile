@@ -7,14 +7,14 @@
 
 # --- Build the mod. The GTNH buildscript needs JDK 25 to run Gradle. ---
 # Layer caching skips this unless something under mod/ changed.
-FROM eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3 AS mod
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS mod
 WORKDIR /mod
 COPY mod/ ./
 RUN ./gradlew --no-daemon build \
     && cp "$(ls build/libs/*.jar | grep -v -- '-dev.jar$' | head -n 1)" /gcmiconexport.jar
 
 # --- Run the client. GTNH 2.8+ supports Java 17-25; 21 is the middle. ---
-FROM eclipse-temurin:21-jre-jammy@sha256:affcab5356e1270ac35d2361ee83135af2f03e8d580eca78a6d5d6fdbf048db0
+FROM eclipse-temurin:21-jre-jammy@sha256:c49679030e6d840bd2ec87f6f0fe4bef44f788db4b80128c2b09f71563aa1a7f
 
 ENV DEBIAN_FRONTEND=noninteractive
 # SDL3 (lwjgl3ify's window backend) and Mesa's GLX/llvmpipe, under Xvfb.
